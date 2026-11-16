@@ -41,6 +41,11 @@ android {
   }
   flavorDimensions += "distribution"
   productFlavors {
+    // Основной идентификатор: обновляется поверх 0.2.x и 0.3-pre*, если APK подписан прежним ключом AI Studio.
+    create("stable") {
+      dimension = "distribution"
+      manifestPlaceholders["appLabel"] = "@string/app_name"
+    }
     create("standalone") {
       dimension = "distribution"
       applicationIdSuffix = ".v03"

@@ -21,7 +21,7 @@ class MultiplayerGameProtocolTest {
             trumpCard = Card(Suit.DIAMONDS, Rank.KING), trumpSuit = Suit.DIAMONDS,
             deckSize = 12, discardSize = 8, currentPlayerId = "peer~1", defenderId = "peer~2",
             taking = false, finished = false, transferMode = true, loserId = null,
-            attackPlayerIds = listOf("peer~3", "peer;4")
+            attackPlayerIds = listOf("peer~3", "peer;4"), matchId = "match-04-123"
         )
         val decoded = MultiplayerGameProtocol.parseState(MultiplayerGameProtocol.state(source))!!
         assertEquals(source.localHand, decoded.hand)
@@ -29,6 +29,7 @@ class MultiplayerGameProtocolTest {
         assertEquals(source.table, decoded.table)
         assertTrue(decoded.transferMode)
         assertEquals(source.attackPlayerIds, decoded.attackPlayerIds)
+        assertEquals(source.matchId, decoded.matchId)
     }
 
     @Test fun `all multiplayer actions round trip`() {

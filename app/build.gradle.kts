@@ -14,8 +14,8 @@ android {
     applicationId = "com.aistudio.durak.kgworp"
     minSdk = 24
     targetSdk = 36
-    versionCode = 6
-    versionName = "0.3.2"
+    versionCode = 7
+    versionName = "0.4-pre1"
     manifestPlaceholders["appLabel"] = "@string/app_name"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

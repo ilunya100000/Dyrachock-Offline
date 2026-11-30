@@ -112,6 +112,22 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
     val gameState = _gameState.asStateFlow()
 
     private var hasPersistedThisGame = false
+    private var matchStartedElapsed: Long? = null
+    private var recordedRuleSet = "UNKNOWN"
+    private var recordedPlayerCount = 0
+    private var recordedDeckSize = 0
+    private var recordedEndReason = "FINISHED"
+    private var restoredStatisticsSession = false
+    private var recordedMatchKey: String? = null
+    private fun beginStatistics(transfer: Boolean, count: Int, size: Int) {
+        hasPersistedThisGame = false
+        recordedMatchKey = java.util.UUID.randomUUID().toString()
+        matchStartedElapsed = android.os.SystemClock.elapsedRealtime()
+        recordedRuleSet = if (transfer) "TRANSFER" else "CLASSIC"
+        recordedPlayerCount = count
+        recordedDeckSize = size
+        recordedEndReason = "FINISHED"
+    }
 
     private val _playerNickname = MutableStateFlow(prefs.getString("nickname", "Player") ?: "Player")
     val playerNickname = _playerNickname.asStateFlow()
@@ -160,6 +176,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
     fun setMultiplayerReady(ready: Boolean) = multiplayerManager.setReady(ready)
     fun retryMultiplayerConnection() = multiplayerManager.retryConnection()
     fun restoreMultiplayerConnection() {
+        restoredStatisticsSession = true
         _activeMode.value = GameMode.ONLINE_CLIENT
         if (multiplayerManager.restoreSavedSession()) {
             MultiplayerSessionService.start(getApplication())
@@ -279,16 +296,6 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         com.example.audio.DurakAudioManager.musicVolume = _musicVolume.value
         com.example.audio.DurakAudioManager.sfxVolume = _sfxVolume.value
 
-        // Check for first login and recommendation to clear match history
-        viewModelScope.launch {
-            gameHistory.collect { history ->
-                if (history.isNotEmpty() && !prefs.getBoolean("has_shown_system_changed_recommendation", false)) {
-                    _showMigrationRecommendDialog.value = true
-                    prefs.edit().putBoolean("has_shown_system_changed_recommendation", true).apply()
-                }
-            }
-        }
-
         // Splash screen smooth progress simulation (2.5 seconds total loading phase)
         viewModelScope.launch {
             val totalSteps = 100
@@ -367,7 +374,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MENU" to "Main Menu",
         "DECK" to "Deck",
         "TRUMP" to "Trump",
-        "STATS_TITLE" to "Match Archives",
+        "STATS_TITLE" to "Statistics",
         "CLEAR_STATS" to "Clear Archives",
         "EMPTY_STATS" to "No history recorded yet.",
         "GAME_LOGS" to "Battle Log",
@@ -389,10 +396,10 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MIGRATION_RECOMMEND_TITLE" to "Recommendation",
         "MIGRATION_RECOMMEND_DESC" to "We recommend clearing the match archive, as the in-game system has changed.",
         "MIGRATION_RECOMMEND_OK" to "OK",
-        "STATUS_TITLE_LABEL" to "Multiplayer Update",
+        "STATUS_TITLE_LABEL" to "Statistics Update",
         "CHANGELOG_BTN" to "Changelog",
         "CHANGELOG_TITLE" to "Version Changelog",
-        "CHANGELOG_TEXT" to "Version 0.3.2 (Multiplayer Improvements)\n\n• Reconnect to your seat and hand after connection loss. Games pause while waiting for missing players.\n\n• Ready status, synchronized room settings and another match in the same room.\n\n• Bito confirmation progress and clearer waiting indicators.\n\n• Chat history, custom messages, quick replies, reactions and mute.\n\n• Improved handling of departures and multiplayer rules.\n\n• Roadmap: announced 0.4 Statistics Update, including full Windows and Linux ports.",
+        "CHANGELOG_TEXT" to "Version 0.4-pre1 (Statistics Update)\n\n• New statistics overview: win rate, wins, losses, draws and winning streaks.\n\n• Performance chart and filters by period, play type and rules.\n\n• New archive, opponent search, match details and searchable logs.\n\n• New matches record duration, rules, player count and deck size. Existing history is preserved; unknown old data stays unavailable.\n\n• First pre-release: desktop ports and advanced game analysis are still in development.",
         "BOT_DECENT_TITLE" to "DECENT AMATEUR BOT",
         "BOT_DECENT_DESC" to "Plays casual valid combinations. Excellent for beginners looking to learn basic durak card sequencing.",
         "BOT_AI_TITLE" to "AI ANALYTICAL BOT",
@@ -432,7 +439,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MENU" to "Главное Меню",
         "DECK" to "Колода",
         "TRUMP" to "Козырь",
-        "STATS_TITLE" to "Архив Матчей",
+        "STATS_TITLE" to "Статистика",
         "CLEAR_STATS" to "Очистить Архив",
         "EMPTY_STATS" to "История матчей отсутствует.",
         "GAME_LOGS" to "Лог Битвы",
@@ -454,10 +461,10 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MIGRATION_RECOMMEND_TITLE" to "Рекомендация",
         "MIGRATION_RECOMMEND_DESC" to "Рекомендуем очистить архив матчей, поскольку поменялась система в игре.",
         "MIGRATION_RECOMMEND_OK" to "ОК",
-        "STATUS_TITLE_LABEL" to "Многопользовательское обновление",
+        "STATUS_TITLE_LABEL" to "Статистическое обновление",
         "CHANGELOG_BTN" to "Список изменений",
         "CHANGELOG_TITLE" to "Список изменений",
-        "CHANGELOG_TEXT" to "Версия 0.3.2 (Улучшения мультиплеера)\n\n• Переподключение с сохранением места и руки. Пауза на время потери связи.\n\n• Готовность игроков, общие настройки и повторная игра в той же комнате.\n\n• Счётчик «Бито» и понятные ожидания ходов.\n\n• История чата, свои сообщения, быстрые ответы, реакции и приглушение.\n\n• Исправлена обработка выхода участников и проверены правила мультиплеера.\n\n• Roadmap: анонс 0.4 Statistics Update, включая полноценные порты Windows и Linux.",
+        "CHANGELOG_TEXT" to "Версия 0.4-pre1 (Статистическое обновление)\n\n• Новый обзор: доля побед, победы, поражения, ничьи и серии побед.\n\n• График динамики, фильтры по периоду, типу игры и правилам.\n\n• Новый архив, поиск соперников, подробности партий и поиск в логах.\n\n• Новые партии сохраняют длительность, правила, число игроков и размер колоды. Старая история сохранена; неизвестные данные не выдумываются.\n\n• Первый предрелиз: настольные порты и расширенный разбор партий ещё в разработке.",
         "BOT_DECENT_TITLE" to "ЛЮБИТЕЛЬСКИЙ БОТ",
         "BOT_DECENT_DESC" to "Разыгрывает простые допустимые комбинации. Отлично подходит для начинающих, желающих освоить базовый порядок карт в дураке.",
         "BOT_AI_TITLE" to "АНАЛИТИЧЕСКИЙ ИИ-БОТ",
@@ -497,7 +504,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MENU" to "Menu Principale",
         "DECK" to "Mazzo",
         "TRUMP" to "Trionfo",
-        "STATS_TITLE" to "Archivi Partite",
+        "STATS_TITLE" to "Statistiche",
         "CLEAR_STATS" to "Cancella Archivi",
         "EMPTY_STATS" to "Nessuna cronologia registrata.",
         "GAME_LOGS" to "Registro di Battaglia",
@@ -519,10 +526,10 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MIGRATION_RECOMMEND_TITLE" to "Raccomandazione",
         "MIGRATION_RECOMMEND_DESC" to "Consigliamo di svuotare l'archivio delle partite, poiché il sistema di gioco è cambiato.",
         "MIGRATION_RECOMMEND_OK" to "OK",
-        "STATUS_TITLE_LABEL" to "Aggiornamento Multigiocatore",
+        "STATUS_TITLE_LABEL" to "Aggiornamento delle statistiche",
         "CHANGELOG_BTN" to "Registro",
         "CHANGELOG_TITLE" to "Registro Modifiche",
-        "CHANGELOG_TEXT" to "Versione 0.3.2 (Miglioramenti multigiocatore)\n\n• Riconnessione con posto e carte conservati. Pausa in attesa dei giocatori.\n\n• Stato pronto, impostazioni condivise e nuova partita nella stessa stanza.\n\n• Conferme Bito e indicatori di attesa.\n\n• Cronologia chat, messaggi, risposte rapide, reazioni e silenziamento.\n\n• Migliorata la gestione degli abbandoni e delle regole.\n\n• Roadmap: annunciato Statistics Update 0.4, con versioni complete per Windows e Linux.",
+        "CHANGELOG_TEXT" to "Versione 0.4-pre1 (Aggiornamento delle statistiche)\n\n• Nuova panoramica: percentuale di vittorie, risultati e serie di vittorie.\n\n• Grafico dei progressi e filtri per periodo, tipo di gioco e regole.\n\n• Nuovo archivio, ricerca avversari, dettagli delle partite e ricerca nei registri.\n\n• Le nuove partite registrano durata, regole, giocatori e mazzo. La cronologia esistente è conservata, senza inventare dati mancanti.\n\n• Prima anteprima: versioni desktop e analisi avanzata sono ancora in sviluppo.",
         "BOT_DECENT_TITLE" to "BOT AMATORIALE",
         "BOT_DECENT_DESC" to "Gioca combinazioni semplici e valide. Ottimo per i principianti che vogliono imparare la sequenza base delle carte del durak.",
         "BOT_AI_TITLE" to "BOT ANALITICO IA",
@@ -562,7 +569,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MENU" to "Головне Меню",
         "DECK" to "Колода",
         "TRUMP" to "Козир",
-        "STATS_TITLE" to "Архів Матчів",
+        "STATS_TITLE" to "Статистика",
         "CLEAR_STATS" to "Очистити Списки",
         "EMPTY_STATS" to "Історія матчів відсутня.",
         "GAME_LOGS" to "Лог Битви",
@@ -584,10 +591,10 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         "MIGRATION_RECOMMEND_TITLE" to "Рекомендація",
         "MIGRATION_RECOMMEND_DESC" to "Рекомендуємо очистити архів матчів, оскільки змінилася система у грі.",
         "MIGRATION_RECOMMEND_OK" to "ОК",
-        "STATUS_TITLE_LABEL" to "Мультиплеєрне оновлення",
+        "STATUS_TITLE_LABEL" to "Статистичне оновлення",
         "CHANGELOG_BTN" to "Список змін",
         "CHANGELOG_TITLE" to "Список змін",
-        "CHANGELOG_TEXT" to "Версія 0.3.2 (Поліпшення мультиплеєра)\n\n• Відновлення підключення зі збереженням місця й карт. Пауза під час втрати зв’язку.\n\n• Готовність гравців, спільні налаштування та нова партія в тій самій кімнаті.\n\n• Лічильник «Біто» та зрозуміле очікування ходів.\n\n• Історія чату, власні повідомлення, швидкі відповіді, реакції та вимкнення.\n\n• Поліпшено обробку виходу учасників і правила мультиплеєра.\n\n• Roadmap: анонс 0.4 Statistics Update, зокрема повноцінні порти Windows і Linux.",
+        "CHANGELOG_TEXT" to "Версія 0.4-pre1 (Статистичне оновлення)\n\n• Новий огляд: частка перемог, результати й серії перемог.\n\n• Графік динаміки, фільтри за періодом, типом гри та правилами.\n\n• Новий архів, пошук суперників, подробиці партій і пошук у логах.\n\n• Нові партії зберігають тривалість, правила, кількість гравців і розмір колоди. Стару історію збережено, невідомі дані не вигадуються.\n\n• Перший передреліз: настільні порти й розширений розбір ігор ще розробляються.",
         "SETTINGS" to "Налаштування",
         "SOUND_TAB" to "Звук",
         "LANG_TAB" to "Мова",
@@ -645,6 +652,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
 
         val snapshot = _gameState.value
         if (snapshot.matchStatus == MatchStatus.PLAYING) {
+            recordedEndReason = "FORFEIT"
             if (_activeMode.value != GameMode.OFFLINE && multiplayerGameActive) {
                 val finalSnapshot = snapshot.copy(matchStatus = MatchStatus.LOST)
                 _gameState.value = finalSnapshot
@@ -655,7 +663,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
             // Forfeit is equivalent to defeat
             engine.matchStatus = MatchStatus.LOST
             engine.log("Player surrendered and left the match.", "Игрок сдался и вышел из партии.")
-            val finalSnapshot = engine.createSnapshot().copy(matchStatus = MatchStatus.LOST)
+            val finalSnapshot = engine.createSnapshot().copy(matchStatus = MatchStatus.LOST, opponentName = snapshot.opponentName)
             _gameState.value = finalSnapshot
             
             checkAndPersistRoomResult(finalSnapshot)
@@ -675,6 +683,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         val customDeck = if (selectedOption == OfflineDeckOption.CUSTOM) _customDeckIds.value else null
         
         val pName = if (_playerNickname.value.isBlank()) "Player" else _playerNickname.value
+        beginStatistics(transferEnabled, 2, customDeck?.size ?: deckSize)
         engine.startMatch(
             player1Name = pName,
             player2Name = if (_isBotHard.value) "AI Bot" else "Bot",
@@ -726,6 +735,8 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
         }.isSuccess
         if (!started) return false
         if (!multiplayerManager.lockLobbyForMatch(room.players.map { it.id }.toSet())) return false
+        beginStatistics(room.settings.transfer, room.players.size, room.settings.customDeckIds?.size ?: room.settings.deckSize)
+        recordedMatchKey = multiplayerEngine.snapshotFor("host").matchId
         multiplayerGameActive = true
         com.example.audio.DurakAudioManager.playSFX(1)
         pushMultiplayerState()
@@ -742,6 +753,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun connectToIpAddress(ip: String) {
+        restoredStatisticsSession = false
         MultiplayerSessionService.start(getApplication())
         _activeMode.value = GameMode.ONLINE_CLIENT
         val entered = ip.trim()
@@ -918,7 +930,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
 
     // Triggered in offline mode to sync visual views and evaluate bots
     private fun refreshLocalState() {
-        val snapshot = engine.createSnapshot().copy(opponentName = "AI Bot")
+        val snapshot = engine.createSnapshot().copy(opponentName = if (_isBotHard.value) "AI Bot" else "Bot")
         _gameState.value = snapshot
         checkAndPersistRoomResult(snapshot)
     }
@@ -928,20 +940,15 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
             if (hasPersistedThisGame) return
             hasPersistedThisGame = true
             
-            // Write to Room once safely
+            val duration = matchStartedElapsed?.let { ((android.os.SystemClock.elapsedRealtime() - it) / 1000).coerceAtLeast(1) } ?: 0
+            val mode = if (_activeMode.value == GameMode.OFFLINE) "OFFLINE" else "ONLINE"
+            val opponents = if (mode == "ONLINE") snapshot.opponents.joinToString(", ") { it.name } else snapshot.opponentName
+            val record = GameStat(mode = mode, result = snapshot.matchStatus.name, opponentName = opponents,
+                durationSeconds = duration, matchLogEn = snapshot.gameLogEn.joinToString("\n"), matchLogRu = snapshot.gameLogRu.joinToString("\n"),
+                ruleSet = recordedRuleSet, playerCount = recordedPlayerCount, deckSize = recordedDeckSize, endReason = recordedEndReason, matchKey = recordedMatchKey)
+            // Capture all fields before launching: a new match must not alter this record.
             viewModelScope.launch(Dispatchers.IO) {
-                val modeLabel = if (_activeMode.value == GameMode.OFFLINE) "OFFLINE" else "ONLINE"
-                val resultLabel = snapshot.matchStatus.name
-                val oppLabel = snapshot.opponentName
-                repository.insert(
-                    GameStat(
-                        mode = modeLabel,
-                        result = resultLabel,
-                        opponentName = oppLabel,
-                        matchLogEn = snapshot.gameLogEn.joinToString("\n"),
-                        matchLogRu = snapshot.gameLogRu.joinToString("\n")
-                    )
-                )
+                repository.insert(record)
             }
         }
     }
@@ -988,6 +995,7 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
     private fun handleNetworkMessage(msg: String, senderId: String? = null) {
         if (msg == "MULTI_RETURN_LOBBY" && _activeMode.value == GameMode.ONLINE_CLIENT) {
             multiplayerGameActive = false
+            restoredStatisticsSession = false
             _currentScreen.value = Screen.MULTIPLAYER_HUB
             return
         }
@@ -1015,7 +1023,13 @@ class DurakViewModel(application: Application) : AndroidViewModel(application) {
             val localId = multiplayerManager.localPlayerId.value ?: return
             if (state.players.none { it.id == localId }) return
             val oldState = _gameState.value
-            if (!multiplayerGameActive) hasPersistedThisGame = false
+            if (!multiplayerGameActive || (state.matchId.isNotBlank() && state.matchId != recordedMatchKey)) {
+                val settings = multiplayerLobby.value?.settings
+                beginStatistics(state.transferMode, state.players.size, settings?.customDeckIds?.size ?: settings?.deckSize ?: 0)
+                recordedMatchKey = state.matchId.takeIf { it.isNotBlank() }
+                // A nonempty table is already in progress; don't fabricate full duration.
+                if (restoredStatisticsSession || state.table.isNotEmpty() || state.discardSize > 0 || state.players.any { it.handSize != 6 }) matchStartedElapsed = null
+            }
             multiplayerGameActive = true
             applyMultiplayerState(state, localId)
             if (_currentScreen.value != Screen.GAME_TABLE) {

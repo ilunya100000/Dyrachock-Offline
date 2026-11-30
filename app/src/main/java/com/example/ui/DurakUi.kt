@@ -358,7 +358,7 @@ fun SplashScreen(viewModel: DurakViewModel) {
             )
 
             Text(
-                text = "Version 0.3.2",
+                text = "Version 0.4-pre1",
                 fontSize = 12.sp,
                 fontStyle = FontStyle.Italic,
                 color = Color(0xFF909094).copy(alpha = 0.8f),
@@ -737,7 +737,7 @@ fun MainMenuScreen(viewModel: DurakViewModel, statsList: List<GameStat>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "0.3.2",
+                    text = "0.4-pre1",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f)
@@ -3097,198 +3097,6 @@ fun CardBackComponent(modifier: Modifier = Modifier) {
 }
 
 // --- SCREEN: STATS ARCHIVES ---
-@Composable
-fun StatsBoardScreen(viewModel: DurakViewModel, statsList: List<GameStat>) {
-    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
-    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .navigationBarsPadding()
-            .statusBarsPadding(),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { viewModel.navigateTo(DurakViewModel.Screen.MAIN_MENU) },
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-            ) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = viewModel.getString("STATS_TITLE"),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        if (statsList.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = viewModel.getString("EMPTY_STATS"),
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                    fontSize = 14.sp
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(statsList) { stat ->
-                    var expanded by remember { mutableStateOf(false) }
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { expanded = !expanded }
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                                RoundedCornerShape(18.dp)
-                            )
-                    ) {
-                        Column {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    val oppPrefix = if (appLanguage == AppLanguage.RU) "Оппонент" else if (appLanguage == AppLanguage.IT) "Avversario" else "Opponent"
-                                    val modePrefix = if (appLanguage == AppLanguage.RU) "Режим" else if (appLanguage == AppLanguage.IT) "Modalità" else "Mode"
-                                    Text(
-                                        text = "$oppPrefix: ${stat.opponentName}",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                    Text(
-                                        text = dateFormat.format(Date(stat.timestamp)),
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                    )
-                                    Text(
-                                        text = "$modePrefix: ${stat.mode}",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    val labelRes = when (stat.result) {
-                                        "WON" -> if (appLanguage == AppLanguage.RU) "ПОБЕДА" else if (appLanguage == AppLanguage.IT) "VITTORIA" else "WON"
-                                        "LOST" -> if (appLanguage == AppLanguage.RU) "ПОРАЖЕНИЕ" else if (appLanguage == AppLanguage.IT) "SCONFITTA" else "LOST"
-                                        else -> if (appLanguage == AppLanguage.RU) "НИЧЬЯ" else if (appLanguage == AppLanguage.IT) "PAREGGIO" else "DRAW"
-                                    }
-                                    Text(
-                                        text = labelRes,
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 14.sp,
-                                        color = if (stat.result == "WON") PrimaryLight else SuitRed
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                        contentDescription = "Logs toggle",
-                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-
-                            if (expanded) {
-                                val logContent = if (appLanguage == AppLanguage.RU) {
-                                    stat.matchLogRu.ifEmpty { stat.matchLogEn }
-                                } else {
-                                    stat.matchLogEn.ifEmpty { stat.matchLogRu }
-                                }
-
-                                val logLines = logContent.split("\n").filter { it.isNotBlank() }
-
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                        .padding(12.dp)
-                                ) {
-                                    Text(
-                                        text = if (appLanguage == AppLanguage.RU) "Ход игры:" else if (appLanguage == AppLanguage.IT) "Cronologia Battaglia:" else "Battle History:",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.padding(bottom = 6.dp)
-                                    )
-                                    if (logLines.isEmpty()) {
-                                        Text(
-                                            text = if (appLanguage == AppLanguage.RU) "Логи отсутствуют для этого матча" else if (appLanguage == AppLanguage.IT) "Nessun registro per questa partita" else "No logs captured for this game",
-                                            fontSize = 11.sp,
-                                            fontStyle = FontStyle.Italic,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                        )
-                                    } else {
-                                        logLines.forEach { line ->
-                                            Text(
-                                                text = "• $line",
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(vertical = 2.dp),
-                                                lineHeight = 15.sp
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = { viewModel.setClearArchiveConfirmDialogVisible(true) },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(text = viewModel.getString("CLEAR_STATS"))
-            }
-
-            Button(
-                onClick = { viewModel.navigateTo(DurakViewModel.Screen.MAIN_MENU) },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(text = viewModel.getString("BACK"))
-            }
-        }
-    }
-}
-
 @Composable
 fun CustomDeckSelectionScreen(viewModel: DurakViewModel) {
     val currentSelectedCards by viewModel.customDeckIds.collectAsStateWithLifecycle()

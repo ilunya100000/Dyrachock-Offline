@@ -31,9 +31,11 @@ class MultiplayerDurakEngine(private val random: SecureRandom = SecureRandom()) 
         val attackPlayerIds: List<String> = players.filter { it.isAttacker }.map { it.id },
         val passedPlayerIds: List<String> = emptyList(),
         val roundAttackerIds: List<String> = emptyList(),
-        val withdrawnPlayerIds: List<String> = emptyList()
+        val withdrawnPlayerIds: List<String> = emptyList(),
+        val matchId: String = ""
     )
 
+    private var matchId = ""
     private val hands = linkedMapOf<String, MutableList<Card>>()
     private var seats = emptyList<Seat>()
     private val deck = mutableListOf<Card>()
@@ -59,6 +61,7 @@ class MultiplayerDurakEngine(private val random: SecureRandom = SecureRandom()) 
         require(players.size in 2..6) { "Durak needs from two to six players" }
         require(players.map { it.id }.distinct().size == players.size) { "Player ids must be unique" }
         seats = players
+        matchId = java.util.UUID.randomUUID().toString()
         withdrawn.clear()
         hands.clear()
         players.forEach { hands[it.id] = mutableListOf() }
@@ -229,7 +232,7 @@ class MultiplayerDurakEngine(private val random: SecureRandom = SecureRandom()) 
             currentPlayerId = currentPlayerId, defenderId = defenderId,
             taking = taking, finished = finished, transferMode = transferMode, loserId = loserId,
             attackPlayerIds = attackPlayerIds, passedPlayerIds = passedAttackers.toList(),
-            roundAttackerIds = roundAttackers.filter { it != defenderId && it !in withdrawn }, withdrawnPlayerIds = withdrawn.toList()
+            roundAttackerIds = roundAttackers.filter { it != defenderId && it !in withdrawn }, withdrawnPlayerIds = withdrawn.toList(), matchId = matchId
         )
     }
 
